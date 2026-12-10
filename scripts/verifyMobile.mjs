@@ -30,7 +30,7 @@ try{
  await p.setOfflineMode(true);const started=Date.now();await p.reload({waitUntil:'domcontentloaded'});await p.waitForSelector('.phonebook-panel');console.log(`Cached offline Phone Book visible in ${Date.now()-started} ms.`);assert.ok((await p.evaluate(()=>document.body.innerText)).includes('Offline'));
  await p.setOfflineMode(false);
  await p.click('[aria-label="Data and backup"]');await p.waitForSelector('[aria-label="Backup password"]');
- p.once('dialog',d=>d.accept());await clickText(p,'Clear all ImiCall data');await p.waitForFunction(()=>document.body.innerText.includes('Your Phone Book is empty.'));
+ await clickText(p,'Clear all ImiCall data');await clickText(p,'Delete data from this browser');await p.waitForFunction(()=>document.body.innerText.includes('Your Phone Book is empty.'));
  assert.equal(await p.evaluate(()=>Object.keys(localStorage).filter(k=>k.startsWith('imicall_')).length),0);
  assert.equal(await p.evaluate(async()=>(await caches.keys()).filter(k=>k.startsWith('imicall-')).length),0);
  console.log('Clear data removes local connection secrets, presets and offline cache.');

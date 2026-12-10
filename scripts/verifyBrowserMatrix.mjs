@@ -56,8 +56,8 @@ await Promise.all(cases.filter(([name])=>!process.env.IMICALL_MATRIX_FILTER||nam
    await offlinePage.close();
    step='clear and restore';
    await click('Data and backup');
-   page.once('dialog',d=>d.accept());
    await click('Clear all ImiCall data');
+   await click('Delete data from this browser');
    await page.getByText('Your Phone Book is empty.',{exact:true}).waitFor({state:'attached'});
    await page.locator('.device-settings').waitFor({state:'hidden'});
    assert.equal(await page.evaluate(async()=> (await caches.keys()).filter(k=>k.startsWith('imicall-')).length),0);

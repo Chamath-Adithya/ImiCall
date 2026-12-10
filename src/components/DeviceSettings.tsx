@@ -12,6 +12,7 @@ export function DeviceSettings({lines,voice,onVoice,onImport,onClear,onClose,voi
   dialogRef.current?.focus();
   return ()=>{if(previous instanceof HTMLElement&&previous.isConnected)previous.focus();};
  },[]);
+ const [confirmingClear,setConfirmingClear]=useState(false);
  const [backupUrl,setBackupUrl]=useState('');
  useEffect(()=>()=>{if(backupUrl) URL.revokeObjectURL(backupUrl);},[backupUrl]);
  const [preview,setPreview]=useState<SavedLine[]|null>(null),[file,setFile]=useState<File|null>(null),[tab,setTab]=useState(voiceOnly?'voice':'device');
@@ -49,7 +50,16 @@ export function DeviceSettings({lines,voice,onVoice,onImport,onClear,onClose,voi
  {message&&<p role="status" className="settings-copy">{message}</p>}
  <details className="transfer-guide"><summary>What happens after deleting and restoring?</summary><p>Remove deletes your browser’s copy only. The other person keeps theirs. If both people delete it, restoring the same backup or private invite on both devices makes the connection available again when both are online.</p><p>A backup is a copy of access, not a transfer. Old copies are not revoked by deleting or importing. If an invitation leaks, create a new connection and privately share its new invite. Do not use or restore the old one. At most two participants can join a room at once; that does not prove their identity.</p></details>
  <h3>Leave this device clean.</h3><p className="settings-copy">Removes contacts, presets, notification subscription and offline cache here. It does not erase anyone else’s browser or downloaded backups.</p>
- <button className="btn btn-danger btn-full" disabled={busy} onClick={async()=>{if(!window.confirm('Delete all ImiCall data and its offline cache from this browser? Export and verify a backup first. Other devices and downloaded backups are not erased.'))return;setBusy(true);try{await onClear();onClose();}catch(e){setMessage(e instanceof Error?e.message:'Could not clear all data.');}finally{setBusy(false);}}}>Clear all ImiCall data</button>
+ {confirmingClear?<div role="group" aria-label="Confirm clearing this device">
+ <p className="settings-copy">Verify your backup first. Deleting data on this browser keeps your downloaded backups and other devices intact.</p>
+ <button className="btn btn-secondary" autoFocus disabled={busy} onClick={()=>setConfirmingClear(false)}>Keep my data</button>
+ <button className="btn btn-danger" disabled={busy} onClick={async()=>{
+  setBusy(true);setMessage('');
+  try{await onClear();onClose();}
+  catch(e){setMessage(e instanceof Error?e.message:'Could not clear all data.');}
+  finally{setBusy(false);}
+ }}>Delete data from this browser</button>
+ </div>:<button className="btn btn-danger btn-full" disabled={busy} onClick={()=>setConfirmingClear(true)}>Clear all ImiCall data</button>}
  </>}
  </section></div>;
 }
