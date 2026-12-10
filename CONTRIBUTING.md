@@ -1,6 +1,6 @@
 # Contributing to ImiCall
 
-Help make the first conversation easier, especially on modest devices and weak networks. The maintainer must finalize the license before accepting community contributions for public release.
+Help make the first conversation easier, especially on modest devices and weak networks. Contribute first-party code and documentation under [AGPL-3.0-only](LICENSE). See the [license scope](LICENSE-SCOPE.md) for exclusions.
 
 ## Local setup
 

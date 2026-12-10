@@ -17,7 +17,7 @@ No payment collection, paid plan, funding account or enterprise SLA is implement
 
 An open-source license permits commercial use by other people too. Copyright ownership and the ability to charge do not make the maintainer the only person allowed to run a competing service. An AGPL release can require source availability for covered modified network software under its terms; it does not prohibit competitors.
 
-The proposed model is AGPL-3.0-only with same-license DCO contributions and separately managed branding. The actual LICENSE file, once approved and published, controls; this plan alone does not grant a license.
+The first-party license is [AGPL-3.0-only](LICENSE), with same-license contributions and separately managed branding. See the [license scope](LICENSE-SCOPE.md).
 
 The maintainer can offer different terms only for material over which he has the necessary rights. A DCO is not a contributor license agreement and does not permit automatic proprietary relicensing of others’ contributions. If closed-source dual licensing becomes a business requirement, obtain explicit appropriate rights before accepting affected code. Have bespoke contracts and contributor agreements reviewed for the relevant jurisdiction.
 

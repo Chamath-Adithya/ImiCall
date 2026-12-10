@@ -23,12 +23,6 @@ Repeat with iOS Safari and Android Chrome, then installed PWA where supported. T
 - [ ] Export encrypted connections to the native Downloads or Files UI. Check a wrong restore password leaves contacts unchanged. Restore the file using the correct password in a separate test profile, and verify the restored connection works.
 - [ ] Load the shell once and reopen offline. Clear app data and verify saved contacts, presets and cache are removed. Record whether the expected update UI appears after a new build.
 
-## License decision
+## Distribution checks
 
-| Option | Implication for ImiCall |
-| --- | --- |
-| [MIT](https://opensource.org/license/mit) | Permissive adoption and redistribution with notices. The text includes no explicit patent grant. |
-| [Apache-2.0](https://www.apache.org/licenses/LICENSE-2.0) | Permissive use with an explicit contributor patent grant and redistribution and attribution terms. |
-| [AGPL-3.0-only](https://opensource.org/license/agpl-v3) | Copyleft. Section 13 requires a corresponding-source offer for users interacting over a network with a modified version. That commitment affects hosted forks as well as distribution decisions. |
-
-Choose based on the desired policy for hosted forks and patent grants. Before adopting any license, confirm rights in the app, assets and contributor code, verify dependency compatibility and decide the scope of any brand or trademark policy. Keep the existing dependency notices. There is no license selection in this branch.
+Use the [license scope](../LICENSE-SCOPE.md) to review asset clearance and dependency obligations. Verify that the deployed app offers users the corresponding source for the exact build, including build and installation instructions.
