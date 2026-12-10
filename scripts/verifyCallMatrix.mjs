@@ -14,10 +14,11 @@ for(const pair of pairs){
   for (const name of pair){
    const [engine,options]=configs[name];
    const browser=await engine.launch(options); browsers.push(browser);
-   const context=await browser.newContext({permissions:['microphone'],viewport:{width:1280,height:900}});
+   const context=await browser.newContext({permissions:name==='Firefox'?[]:['microphone'],viewport:{width:1280,height:900}});
    const page=await context.newPage(); pages.push(page); page.setDefaultTimeout(18000);
    await page.addInitScript(()=>{
     localStorage.setItem('imicall_transport','direct');
+    navigator.permissions.query=async()=>({state:'granted',addEventListener(){},removeEventListener(){}});
     window.peerConnections=[];
     const Native=window.RTCPeerConnection;
     window.RTCPeerConnection=class extends Native{constructor(...args){super(...args);window.peerConnections.push(this);}};
