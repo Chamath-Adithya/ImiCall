@@ -8,7 +8,7 @@
 
 Private browser calls without an account or phone number. Share an invitation with one person, keep your contacts on your device, and make room for a good conversation.
 
-[How it works](#run) · [Contribute](CONTRIBUTING.md) · [Security](SECURITY.md) · [Privacy model](#privacy-and-security-model) · [Roadmap](ROADMAP.md) · [Project governance](GOVERNANCE.md)
+[Open ImiCall](https://app.imicall.com/) · [Product website](https://imicall.com/) · [Run locally](#run) · [Contribute](CONTRIBUTING.md) · [Security](SECURITY.md) · [Privacy model](#privacy-and-security-model) · [Roadmap](ROADMAP.md) · [Project governance](GOVERNANCE.md)
 
 ## Why it exists
 
@@ -20,13 +20,22 @@ Sometimes you want to hear someone without exchanging personal phone numbers or 
 - Optional local voice effects, explicit preset import/export and mobile layouts.
 - A cached interface, no external fonts and no analytics.
 
-**Release status:** source available; source-code license pending. A source-code license must be chosen before the open-source launch. No independent security audit or guarantee of anonymity is claimed. Default voice calls need a working TURN deployment; local Direct-mode tests do not prove production relay reliability.
+**Release status.** source available; source-code license pending. A source-code license must be chosen before the open-source launch. No independent security audit or guarantee of anonymity is claimed. Default voice calls need a working TURN deployment; local Direct-mode tests do not prove production relay reliability.
 
-The separate Astro website lives in the ImiCall-Website project. Planned domains: `imicall.com` for the website and `app.imicall.com` for the app; these links require deployment before announcement.
+The [ImiCall website](https://imicall.com/) explains the product. The [calling app](https://app.imicall.com/) and the Node signaling server are the subject of this repository.
+
+## Try it with a second device
+
+1. Open the app and select a connection in the Phone Book.
+2. Use **Share invite** and send the link privately to your other device or your partner.
+3. Open it there, choose **Connect & Save**, then call and answer. Keep both apps open for this first call.
+4. To verify a backup, open **Data & backup**, export your selected connections, then choose **Download encrypted backup**. Use **Restore backup** in a separate browser profile to review and merge the saved connection.
+
+For a demo, use a new disposable connection and hide its full invitation and QR code from the recording. See the [operator runbook](docs/DEPLOYMENT.md) for release and rollback checks.
 
 ## Run
 
-Use Node 24 (see `.nvmrc`; minimum 22.12). Run `npm install`, then `npm start`. Open http://localhost:8080. Production requires HTTPS for microphone access and notifications. Use the Node server in `server/signaling.js`; the legacy Cloudflare worker is unsupported by protocol v2.
+Use Node 24 (see `.nvmrc`; minimum 22.12). Run `npm ci`, then `npm start`. Open http://localhost:8080. Production requires HTTPS for microphone access and notifications. Use the Node server in `server/signaling.js`; the legacy Cloudflare worker is unsupported by protocol v2.
 
 ## Privacy and security model
 
@@ -76,7 +85,7 @@ Voice settings support explicit Save preset, JSON export, import preview and Use
 
 ## Relay-only privacy and temporary sessions
 
-Calls default to `iceTransportPolicy: relay`, with STUN entries removed and candidate pre-gathering disabled. The client checks for TURN before microphone capture and stops if unavailable; it never silently falls back to direct transport. Settings allows an explicit Direct calls choice, with an IP exposure confirmation. Configure `TURN_URLS` and `TURN_SECRET` on the Node server and the corresponding coturn deployment before protected calling. This environment has no configured relay and successful relay-to-relay media has not been verified. A TURN URL alone is not evidence of a functioning relay.
+Calls default to `iceTransportPolicy: relay`, with STUN entries removed and candidate pre-gathering disabled. The client checks for TURN before microphone capture and stops if unavailable; it never silently falls back to direct transport. Settings allows an explicit Direct calls choice, with an IP exposure confirmation. Configure `TURN_URLS` and `TURN_SECRET` on the Node server and the corresponding coturn deployment before protected calling. Confirm the selected relay pair and inbound audio packets on both peers when validating a deployment. A configured TURN URL alone does not establish relay reachability.
 
 Settings → Open temporary session creates a separate tab. Its contact/preset store is memory-only, background push is disabled, and reload, connected-call termination or End & forget drops its in-memory data. A sessionStorage flag contains only the temporary-mode marker. Existing regular contacts, browser visit history, downloaded backups, clipboard, OS memory and other endpoints are not erased. This is data minimization, not a forensic secure-erasure claim.
 
@@ -109,3 +118,7 @@ The intended business is paid hosting, deployment help and support alongside ope
 Choose a small item from the [roadmap](ROADMAP.md), read [CONTRIBUTING.md](CONTRIBUTING.md), and describe a reproducible improvement. Device testing, accessible interactions and clear explanations matter as much as code. Read the [architecture](docs/ARCHITECTURE.md) and [release checklist](docs/RELEASE_CHECKLIST.md) for changes near a privacy or deployment boundary.
 
 Third-party components keep their own licenses and attribution. See [the dependency notice inventory](THIRD_PARTY_NOTICES.md). Reproduce it after dependency changes with `node scripts/generate-notices.mjs` and review the result.
+
+## Release verification
+
+See the [release checklist](docs/RELEASE_CHECKLIST.md) and [physical verification plan](docs/PHYSICAL_VERIFICATION.md) for relay, device, backup and licensing checks.

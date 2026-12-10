@@ -1,19 +1,19 @@
-FROM node:20-alpine
-
+FROM node:24-alpine AS build
 WORKDIR /app
-
-# Copy package files and install dependencies
 COPY package*.json ./
-RUN npm install
-
-# Copy source code and build frontend bundle
+RUN npm ci
 COPY . .
-RUN npm run build
+RUN npm run build && npm prune --omit=dev
 
-# Expose default port
+FROM node:24-alpine
+WORKDIR /app
+COPY --from=build /app/package.json ./
+COPY --from=build /app/node_modules ./node_modules
+COPY --from=build /app/dist ./dist
+COPY --from=build /app/server ./server
+ARG IMICALL_REVISION
+ENV IMICALL_REVISION=${IMICALL_REVISION}
+ENV PORT=8080 NODE_ENV=production
+USER node
 EXPOSE 8080
-ENV PORT=8080
-ENV NODE_ENV=production
-
-# Start unified static + websocket signaling server
 CMD ["node", "server/signaling.js"]

@@ -9,6 +9,8 @@ import webpush from 'web-push';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../dist');
 const port = Number(process.env.PORT || 8080);
+const gitRevision = process.env.IMICALL_REVISION || process.env.RENDER_GIT_COMMIT || '';
+const revision = /^[a-f0-9]{40}$/.test(gitRevision) ? gitRevision : undefined;
 const publicUrl = (() => { try { const url = new URL(process.env.PUBLIC_URL); return ['http:', 'https:'].includes(url.protocol) ? url.origin : ''; } catch { return ''; } })();
 const allowedOrigins = new Set([`http://localhost:${port}`, `http://127.0.0.1:${port}`, `http://[::1]:${port}`, publicUrl, ...(process.env.ALLOWED_ORIGINS || '').split(',')].filter(Boolean).map(value => {
   const u = new URL(value.trim());
@@ -34,7 +36,7 @@ const equal = (a, b) => typeof a === 'string' && typeof b === 'string' && Buffer
 const validRoom = id => typeof id === 'string' && /^line-[a-f0-9]{32}$/.test(id);
 const validToken = token => typeof token === 'string' && /^[a-f0-9]{64}$/.test(token);
 const json = (res, status, body) => { res.writeHead(status, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' }); res.end(JSON.stringify(body)); };
-const types = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.svg': 'image/svg+xml', '.png': 'image/png', '.txt': 'text/plain; charset=utf-8', '.xml': 'application/xml' };
+const types = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.svg': 'image/svg+xml', '.png': 'image/png', '.jpg': 'image/jpeg', '.txt': 'text/plain; charset=utf-8', '.xml': 'application/xml' };
 const compressed = new Map();
 function serve(file, req, res) {
   const stat = fs.statSync(file);
@@ -47,7 +49,7 @@ function serve(file, req, res) {
     let raw = fs.readFileSync(file);
     if (publicUrl && path.extname(file) === '.html') {
       const pathname = path.basename(file) === 'index.html' ? '/' : '/' + path.basename(file);
-      raw = Buffer.from(raw.toString().replace('</head>', `<link rel="canonical" href="${publicUrl}${pathname}"><meta property="og:url" content="${publicUrl}${pathname}"></head>`));
+      raw = Buffer.from(raw.toString().replace('</head>', `<link rel="canonical" href="${publicUrl}${pathname}"><meta property="og:url" content="${publicUrl}${pathname}"><meta property="og:image" content="${publicUrl}/social-preview.jpg"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta property="og:image:alt" content="ImiCall, private browser voice calls"></head>`));
     }
     data = encoding === 'br' ? zlib.brotliCompressSync(raw, { params: { [zlib.constants.BROTLI_PARAM_QUALITY]: 4 } }) : encoding === 'gzip' ? zlib.gzipSync(raw) : raw;
     if (compressed.size > 100) compressed.clear();
@@ -81,7 +83,7 @@ const server = http.createServer(async (req, res) => {
   let url; try { url = new URL(req.url, 'http://localhost'); } catch { return json(res, 400, { error: 'Invalid URL' }); }
   if (url.search) res.setHeader('X-Robots-Tag', 'noindex, nofollow');
   if (url.pathname === '/robots.txt' && publicUrl) { res.writeHead(200, { 'Content-Type': 'text/plain' }); return res.end(`User-agent: *\nAllow: /\nDisallow: /api/\nDisallow: /ws\nDisallow: /health\nSitemap: ${publicUrl}/sitemap.xml\n`); }
-  if (url.pathname === '/health') return json(res, 200, { status: 'ok' });
+  if (url.pathname === '/health') return json(res, 200, { status: 'ok', revision });
   if (url.pathname === '/api/config') return json(res, 200, { publicUrl, vapidPublicKey: keys.publicKey, pushRetentionHours: 24, relayConfigured: !!(process.env.TURN_URLS && process.env.TURN_SECRET) });
   if (req.method === 'POST' && ['/api/ice', '/api/push-subscribe', '/api/push-unsubscribe'].includes(url.pathname)) {
     try {

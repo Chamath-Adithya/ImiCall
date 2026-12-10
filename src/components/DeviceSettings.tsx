@@ -1,18 +1,35 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import type { SavedLine } from '../App';
 import type { VoicePreset } from '../core/voicePreset';
-import { exportConnections, importConnections, downloadFile } from '../core/backup';
+import { exportConnections, importConnections } from '../core/backup';
 import { VoicePanel } from './VoicePanel';
 interface Props { lines: SavedLine[]; voice: VoicePreset; onVoice: (preset: VoicePreset) => Promise<void>; onImport: (lines: SavedLine[]) => void; onClear: () => Promise<void>; onClose: () => void; voiceOnly?: boolean; }
 export function DeviceSettings({lines,voice,onVoice,onImport,onClear,onClose,voiceOnly=false}:Props) {
  const [password,setPassword]=useState(''),[confirmation,setConfirmation]=useState(''),[busy,setBusy]=useState(false),[message,setMessage]=useState('');
+ const dialogRef=useRef<HTMLElement>(null);
+ useEffect(()=>{
+  const previous=document.activeElement;
+  dialogRef.current?.focus();
+  return ()=>{if(previous instanceof HTMLElement&&previous.isConnected)previous.focus();};
+ },[]);
+ const [confirmingClear,setConfirmingClear]=useState(false);
+ const [backupUrl,setBackupUrl]=useState('');
+ useEffect(()=>()=>{if(backupUrl) URL.revokeObjectURL(backupUrl);},[backupUrl]);
  const [preview,setPreview]=useState<SavedLine[]|null>(null),[file,setFile]=useState<File|null>(null),[tab,setTab]=useState(voiceOnly?'voice':'device');
  const [mode,setMode]=useState<'export'|'import'>('export'),[selected,setSelected]=useState<string[]>(lines.map(l=>l.id));
- const changeMode=(next:'export'|'import')=>{setMode(next);setPassword('');setConfirmation('');setPreview(null);setFile(null);setMessage('');};
+ const changeMode=(next:'export'|'import')=>{setMode(next);setBackupUrl('');setPassword('');setConfirmation('');setPreview(null);setFile(null);setMessage('');};
  const selection=(line:SavedLine)=>selected.includes(line.id);
  const status=(line:SavedLine)=>{const existing=lines.find(l=>l.id===line.id);return !existing?'Ready to restore':existing.passcode===line.passcode?'Already saved':'Conflicting secret — cannot merge';};
  const chosen=preview?.filter(selection)||[];
- return <div className="modal-backdrop" onClick={()=>{if(!busy)onClose();}}><section className="modal-card device-settings" onClick={e=>e.stopPropagation()}><div className="modal-header"><h2>{voiceOnly?'Voice effects':'Your device'}</h2><button disabled={busy} aria-label="Close settings" className="btn btn-secondary" onClick={onClose}>✕</button></div>
+ return <div className="modal-backdrop" onClick={()=>{if(!busy)onClose();}}><section ref={dialogRef} tabIndex={-1} className="modal-card device-settings" role="dialog" aria-modal="true" aria-labelledby="device-settings-title" onKeyDown={event=>{
+  if(event.key==='Escape'&&!busy){event.stopPropagation();onClose();}
+  if(event.key!=='Tab')return;
+  const controls=Array.from(event.currentTarget.querySelectorAll<HTMLElement>('button:not(:disabled),input:not(:disabled),a[href],summary')).filter(control=>control.getClientRects().length>0);
+  const first=controls[0],last=controls[controls.length-1];
+  const active=document.activeElement;
+  if(event.shiftKey&&(active===first||active===event.currentTarget)){event.preventDefault();last?.focus();}
+  if(!event.shiftKey&&active===last){event.preventDefault();first?.focus();}
+ }} onClick={e=>e.stopPropagation()}><div className="modal-header"><h2 id="device-settings-title">{voiceOnly?'Voice effects':'Your device'}</h2><button disabled={busy} aria-label="Close settings" className="btn btn-secondary" onClick={onClose}>✕</button></div>
  {!voiceOnly&&<div className="settings-tabs"><button disabled={busy} className={`btn ${tab==='device'?'btn-primary':'btn-secondary'}`} onClick={()=>setTab('device')}>Data & backup</button><button disabled={busy} className={`btn ${tab==='voice'?'btn-primary':'btn-secondary'}`} onClick={()=>setTab('voice')}>Voice effects</button></div>}
  {tab==='voice'?<VoicePanel value={voice} onApply={onVoice}/>:<>
  <h3>Your connections, wherever you go.</h3><p className="settings-copy">A backup restores the same invitations. To invite a new person, use Share invite in the Phone Book instead.</p>
@@ -22,7 +39,8 @@ export function DeviceSettings({lines,voice,onVoice,onImport,onClear,onClose,voi
  <h3>2. Protect your backup</h3><p className="settings-copy">Use a unique password of at least 12 characters. The encrypted file contains invitation secrets. We cannot recover its password.</p>
  <label className="input-label">Backup password<input aria-label="Backup password" className="input-field" type="password" autoComplete="new-password" value={password} onChange={e=>setPassword(e.target.value)}/></label>
  <label className="input-label">Confirm password<input aria-label="Confirm backup password" className="input-field" type="password" autoComplete="new-password" value={confirmation} onChange={e=>setConfirmation(e.target.value)}/></label>
- <button className="btn btn-share btn-full" disabled={busy||!lines.some(selection)} onClick={async()=>{setMessage('');if(password!==confirmation){setMessage('Passwords do not match.');return;}setBusy(true);try{downloadFile('imicall-connections.imicall',await exportConnections(lines.filter(selection),password));setPassword('');setConfirmation('');setMessage('Backup download started. Check your Downloads and test restoring it before deleting your original contacts.');}catch(e){setMessage(e instanceof Error?e.message:'Export failed');}finally{setBusy(false);}}}>{busy?'Encrypting…':'Export connections'}</button>
+ <button className="btn btn-share btn-full" disabled={busy||!lines.some(selection)} onClick={async()=>{setMessage('');if(password!==confirmation){setMessage('Passwords do not match.');return;}setBackupUrl('');setBusy(true);try{const encrypted=await exportConnections(lines.filter(selection),password);setBackupUrl(URL.createObjectURL(new Blob([encrypted],{type:'application/json'})));setPassword('');setConfirmation('');setMessage('Backup ready. Download and test restoring it before deleting your original contacts.');}catch(e){setMessage(e instanceof Error?e.message:'Export failed');}finally{setBusy(false);}}}>{busy?'Encrypting…':'Export connections'}</button>
+ {backupUrl&&<a className="btn btn-secondary btn-full" href={backupUrl} download="imicall-connections.imicall">Download encrypted backup</a>}
  </>:<>
  <h3>1. Select a backup</h3><label className="btn btn-secondary file-button">Choose backup file<input disabled={busy} type="file" accept=".imicall,.json,application/json" onChange={e=>{setPreview(null);setMessage('');const f=e.target.files?.[0];if(f&&f.size>2000000){setMessage('Backup is too large.');setFile(null);}else setFile(f||null);e.target.value='';}}/></label><p className="settings-copy">{file?.name||'Your file stays in this browser. It is not uploaded.'}</p>
  <h3>2. Unlock and review</h3><label className="input-label">Backup password<input aria-label="Backup password" className="input-field" type="password" autoComplete="off" value={password} onChange={e=>setPassword(e.target.value)}/></label>
@@ -32,7 +50,16 @@ export function DeviceSettings({lines,voice,onVoice,onImport,onClear,onClose,voi
  {message&&<p role="status" className="settings-copy">{message}</p>}
  <details className="transfer-guide"><summary>What happens after deleting and restoring?</summary><p>Remove deletes your browser’s copy only. The other person keeps theirs. If both people delete it, restoring the same backup or private invite on both devices makes the connection available again when both are online.</p><p>A backup is a copy of access, not a transfer. Old copies are not revoked by deleting or importing. If an invitation leaks, create a new connection and privately share its new invite. Do not use or restore the old one. At most two participants can join a room at once; that does not prove their identity.</p></details>
  <h3>Leave this device clean.</h3><p className="settings-copy">Removes contacts, presets, notification subscription and offline cache here. It does not erase anyone else’s browser or downloaded backups.</p>
- <button className="btn btn-danger btn-full" disabled={busy} onClick={async()=>{if(!window.confirm('Delete all ImiCall data and its offline cache from this browser? Export and verify a backup first. Other devices and downloaded backups are not erased.'))return;setBusy(true);try{await onClear();onClose();}catch(e){setMessage(e instanceof Error?e.message:'Could not clear all data.');}finally{setBusy(false);}}}>Clear all ImiCall data</button>
+ {confirmingClear?<div role="group" aria-label="Confirm clearing this device">
+ <p className="settings-copy">Verify your backup first. Deleting data on this browser keeps your downloaded backups and other devices intact.</p>
+ <button className="btn btn-secondary" autoFocus disabled={busy} onClick={()=>setConfirmingClear(false)}>Keep my data</button>
+ <button className="btn btn-danger" disabled={busy} onClick={async()=>{
+  setBusy(true);setMessage('');
+  try{await onClear();onClose();}
+  catch(e){setMessage(e instanceof Error?e.message:'Could not clear all data.');}
+  finally{setBusy(false);}
+ }}>Delete data from this browser</button>
+ </div>:<button className="btn btn-danger btn-full" disabled={busy} onClick={()=>setConfirmingClear(true)}>Clear all ImiCall data</button>}
  </>}
  </section></div>;
 }

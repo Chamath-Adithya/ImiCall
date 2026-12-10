@@ -17,11 +17,13 @@ export default defineConfig({
       };
       if (entry) visit(entry.fileName);
       Object.values(bundle).filter(item => item.fileName.endsWith('.css')).forEach(item => files.add(item.fileName));
-      const id = createHash('sha256').update(Object.keys(bundle).sort().join()).digest('hex').slice(0, 12);
+      const workerSource = readFileSync('public/sw.js', 'utf8');
+      const id = createHash('sha256').update(workerSource).update(Object.keys(bundle).sort().join()).digest('hex').slice(0, 12);
       const optional = Object.keys(bundle).filter(name => name.endsWith('.js') && !files.has(name)).map(name => '/' + name);
       const core = ['/', '/icon.svg', '/favicon.svg', '/manifest.json', '/voice-worklet.js', ...Array.from(files, name => '/' + name)];
-      const source = readFileSync('public/sw.js', 'utf8').replace('__BUILD_ID__', id).replace("/*__PRECACHE__*/ ['/', '/icon.svg', '/manifest.json']", JSON.stringify(core)).replace('/*__OPTIONAL__*/ []', JSON.stringify(optional));
+      const source = workerSource.replace('__BUILD_ID__', id).replace("/*__PRECACHE__*/ ['/', '/icon.svg', '/manifest.json']", JSON.stringify(core)).replace('/*__OPTIONAL__*/ []', JSON.stringify(optional));
       this.emitFile({ type: 'asset', fileName: 'offline-worker.js', source });
+      this.emitFile({ type: 'asset', fileName: 'social-preview.jpg', source: readFileSync('docs/assets/imicall-social.jpg') });
     },
     closeBundle() {
       writeFileSync('dist/sw.js', readFileSync('dist/offline-worker.js'));

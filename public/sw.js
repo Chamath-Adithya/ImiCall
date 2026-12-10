@@ -26,6 +26,8 @@ self.addEventListener('message', event => {
 });
 self.addEventListener('fetch', event => {
   const url = new URL(event.request.url);
+  // Blob downloads must go directly to the browser, even when same-origin.
+  if (!['http:', 'https:'].includes(url.protocol)) return;
   if (url.origin !== self.location.origin || event.request.method !== 'GET' || /^\/(api|ws|health)(\/|$)/.test(url.pathname)) return;
   // Never put an invitation query string into persistent cache.
   if (url.search) return;
