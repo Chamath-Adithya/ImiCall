@@ -56,7 +56,7 @@ Unmodified available license/notice texts are collected in [public/third-party-n
 | web-push | 3.6.7 | MPL-2.0 | LICENSE |
 | which-module | 2.0.1 | ISC | LICENSE |
 | wrap-ansi | 6.2.0 | MIT | license |
-| ws | 8.21.3 | MIT | LICENSE |
+| ws | 8.23.2 | MIT | LICENSE |
 | y18n | 4.0.3 | ISC | LICENSE |
 | yargs | 15.4.1 | MIT | LICENSE |
 | yargs-parser | 18.1.3 | ISC | LICENSE.txt |

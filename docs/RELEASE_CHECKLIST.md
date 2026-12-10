@@ -2,6 +2,7 @@
 
 ## Rights and source
 
+- Confirm the intended source-code license and add its approved text before promoting ImiCall as open source.
 - Confirm the intended license grant and the rights to all original material being licensed. Git authorship alone is not proof of ownership or employment/IP clearance.
 - Keep the standard license text unmodified. Preserve dependency notices and contributor attribution.
 - Audit current files and full Git history for secrets and old personal data. Rotating a credential is separate from rewriting history; do not rewrite shared history without a coordinated plan.
@@ -13,7 +14,8 @@
 
 - Clean checkout, Node 24, npm ci, npm run build, npm test.
 - Build before the server integration tests, which exercise dist assets.
-- Run the relevant browser scripts and record whether conditions are simulated or real.
+- Run the relevant browser scripts and record whether conditions are simulated or real. Attach results to the candidate commit.
+- Record direct and relay-only calls as separate checks. Verify call setup, two-way audio, hang-up and reconnect from each device. Confirm a relay candidate pair in WebRTC stats for the relay-only check.
 - Test microphone/audio on physical Apple and Android devices and complete an actual relay-only call.
 - Review dependencies and the shipped third-party notices. A successful build is not a security audit.
 
