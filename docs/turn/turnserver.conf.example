@@ -1,0 +1,22 @@
+# Replace placeholders in a private copy before starting coturn on an approved lab host.
+listening-port=3478
+tls-listening-port=5349
+realm=TURN_HOSTNAME
+fingerprint
+use-auth-secret
+static-auth-secret=REPLACE_IN_PRIVATE_COPY
+cert=/absolute/path/to/public-cert-chain.pem
+pkey=/absolute/path/to/private-key.pem
+min-port=49160
+max-port=49200
+user-quota=4
+total-quota=20
+stale-nonce=600
+no-multicast-peers
+no-loopback-peers
+denied-peer-ip=10.0.0.0-10.255.255.255
+denied-peer-ip=172.16.0.0-172.31.255.255
+denied-peer-ip=192.168.0.0-192.168.255.255
+denied-peer-ip=169.254.0.0-169.254.255.255
+no-cli
+# Behind one-to-one NAT, configure external-ip=PUBLIC_IP/PRIVATE_IP.

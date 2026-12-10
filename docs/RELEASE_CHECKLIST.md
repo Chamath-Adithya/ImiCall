@@ -16,7 +16,7 @@
 - Build before the server integration tests, which exercise dist assets.
 - Run the relevant browser scripts and record whether conditions are simulated or real. Attach results to the candidate commit.
 - Record direct and relay-only calls as separate checks. Verify call setup, two-way audio, hang-up and reconnect from each device. Confirm a relay candidate pair in WebRTC stats for the relay-only check.
-- Test microphone/audio on physical Apple and Android devices and complete an actual relay-only call.
+- Run the [physical verification plan](PHYSICAL_VERIFICATION.md) on iOS and Android, including the relay-only call and native backup download and restore.
 - Review dependencies and the shipped third-party notices. A successful build is not a security audit.
 
 ## Public claims and operations

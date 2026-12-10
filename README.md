@@ -109,3 +109,7 @@ The intended business is paid hosting, deployment help and support alongside ope
 Choose a small item from the [roadmap](ROADMAP.md), read [CONTRIBUTING.md](CONTRIBUTING.md), and describe a reproducible improvement. Device testing, accessible interactions and clear explanations matter as much as code. Read the [architecture](docs/ARCHITECTURE.md) and [release checklist](docs/RELEASE_CHECKLIST.md) for changes near a privacy or deployment boundary.
 
 Third-party components keep their own licenses and attribution. See [the dependency notice inventory](THIRD_PARTY_NOTICES.md). Reproduce it after dependency changes with `node scripts/generate-notices.mjs` and review the result.
+
+## Release verification
+
+See the [release checklist](docs/RELEASE_CHECKLIST.md) and [physical verification plan](docs/PHYSICAL_VERIFICATION.md) for relay, device, backup and licensing checks.

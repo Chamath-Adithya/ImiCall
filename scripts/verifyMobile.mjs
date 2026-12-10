@@ -14,11 +14,29 @@ try{
  console.log('Phone uses a dedicated list/detail navigation flow.');
  for(const [width,height] of [[320,568],[390,844],[768,1024],[820,1180],[1024,768]]){await p.setViewport({width,height});assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false,`overflow ${width}`);}
  await p.setViewport({width:390,height:844});
- const cdp=await p.createCDPSession();await cdp.send('Browser.setDownloadBehavior',{behavior:'allow',downloadPath:artifactDir,browserContextId:context.id});
+ // Capture the downloadable Blob in-page. The native file-picker round trip is a physical-device check.
+ await p.evaluate(()=>{
+   const blobs=new Map();
+   const createObjectURL=URL.createObjectURL.bind(URL);
+   URL.createObjectURL=blob=>{
+     const url=createObjectURL(blob);
+     blobs.set(url,blob);
+     return url;
+   };
+   const click=HTMLAnchorElement.prototype.click;
+   HTMLAnchorElement.prototype.click=function(){
+     const blob=blobs.get(this.href);
+     if(this.download!=='imicall-connections.imicall'||!blob)return click.call(this);
+     blob.text().then(text=>{window.__imicallBackup=text;});
+     blobs.delete(this.href);
+   };
+ });
  await p.click('[aria-label="Data and backup"]');await p.waitForSelector('[aria-label="Backup password"]');await p.type('[aria-label="Backup password"]','test-only-backup-password');await p.type('[aria-label="Confirm backup password"]','test-only-backup-password');await clickText(p,'Export connections');
+ await p.waitForFunction(()=>typeof window.__imicallBackup==='string');
  const backupFile=path.join(artifactDir,'imicall-connections.imicall');
- for(let n=0;n<40;n++){try{await fs.access(backupFile);break;}catch{await new Promise(r=>setTimeout(r,100));}}
- assert.ok((await fs.readFile(backupFile,'utf8')).includes('imicall-backup'));
+ const backup=await p.evaluate(()=>window.__imicallBackup);
+ assert.equal(JSON.parse(backup).format,'imicall-backup');
+ await fs.writeFile(backupFile,backup,{mode:0o600});
  await p.click('[aria-label="Close settings"]');
  await p.evaluate(async()=>{const reg=await navigator.serviceWorker.ready;await new Promise(resolve=>{if(navigator.serviceWorker.controller)resolve();else navigator.serviceWorker.addEventListener('controllerchange',resolve,{once:true});});reg.active.postMessage({type:'CACHE_OPTIONAL'});});
  const names=await p.evaluate(()=>performance.getEntriesByType('resource').map(r=>r.name));assert.equal(names.some(s=>s.includes('fonts.googleapis')),false);
@@ -31,5 +49,5 @@ try{
  console.log('Clear data removes local connection secrets, presets and offline cache.');
  await clickText(p,'Import a backup');await p.waitForSelector('[aria-label="Backup password"]');await clickText(p,'Restore backup');await p.waitForSelector('[aria-label="Backup password"]');await p.type('[aria-label="Backup password"]','test-only-backup-password');
  const upload=await p.$('input[type="file"]');await upload.uploadFile(backupFile);await clickText(p,'Review backup');await p.waitForSelector('.backup-preview');await clickText(p,'Merge connections');await p.click('[aria-label="Close settings"]');await p.waitForSelector('.contact-select');
- console.log('Password-protected browser export/import round trip passed.');assert.deepEqual(errors,[]);
+ console.log('Encrypted Blob creation and upload restore passed. Native download remains a device check.');assert.deepEqual(errors,[]);
 }finally{await b.close();}
