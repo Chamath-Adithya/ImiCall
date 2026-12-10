@@ -37,12 +37,24 @@ export class PushNotificationManager {
     try { await pushFetch('/api/push-unsubscribe', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${await lineAuth(roomId, secret)}` }, body: JSON.stringify({ roomId, deviceId: deviceId() }) }); } catch { /* Memory entries expire within 24 hours. */ }
   }
   static async disable(lines: { id: string; passcode: string }[]) {
-    await Promise.all(lines.map(line => this.unsubscribeFromLine(line.id, line.passcode)));
+    // A browser without a saved device ID has no server routes to remove.
+    const hasDevice = Boolean(localStore.getItem(DEVICE_KEY));
+    if (hasDevice) await Promise.all(lines.map(line => this.unsubscribeFromLine(line.id, line.passcode)));
+
+    // Some browser push implementations can stall while the service worker
+    // is shutting down. Local deletion must still be able to finish.
+    let timer: ReturnType<typeof setTimeout> | undefined;
     try {
-      const reg = this.registration || await navigator.serviceWorker?.getRegistration();
-      const sub = await reg?.pushManager?.getSubscription();
-      await sub?.unsubscribe();
-    } catch { /* Local data removal must work even without push support. */ }
+      await Promise.race([
+        (async () => {
+          const reg = this.registration || await navigator.serviceWorker?.getRegistration();
+          const sub = await reg?.pushManager?.getSubscription();
+          await sub?.unsubscribe();
+        })(),
+        new Promise<void>(resolve => { timer = setTimeout(resolve, 2000); }),
+      ]);
+    } catch { /* Continue clearing browser data if push is unavailable. */ }
+    finally { clearTimeout(timer); }
     this.registration = null;
   }
 }

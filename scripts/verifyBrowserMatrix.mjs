@@ -17,6 +17,15 @@ await Promise.all(cases.filter(([name])=>!process.env.IMICALL_MATRIX_FILTER||nam
    page.on('pageerror',e=>errors.push(e.message));
    page.setDefaultTimeout(12000);
    await page.addInitScript(()=>{navigator.permissions.query=async()=>({state:'granted',addEventListener(){},removeEventListener(){}});});
+   await page.addInitScript(()=>{
+     window.backupBlobs=new Map();
+     const createObjectURL=URL.createObjectURL.bind(URL);
+     URL.createObjectURL=blob=>{
+       const url=createObjectURL(blob);
+       window.backupBlobs.set(url,blob);
+       return url;
+     };
+   });
    const click=(n)=>page.getByRole('button',{name:n,exact:true}).click();
    step='render and layout';
    await page.goto(origin);
@@ -40,20 +49,22 @@ await Promise.all(cases.filter(([name])=>!process.env.IMICALL_MATRIX_FILTER||nam
    await page.getByLabel('Backup password',{exact:true}).fill('matrix-backup-test');
    await page.getByLabel('Confirm backup password').fill('matrix-backup-test');
    await click('Export connections');
-   const [download]=await Promise.all([page.waitForEvent('download',{timeout:12000}),page.getByRole('link',{name:'Download encrypted backup'}).click()]);
-   const file=await download.path();
-   assert.ok(file,await download.failure());
-   step='offline reload';
+   const link=page.getByRole('link',{name:'Download encrypted backup'});
+   await link.waitFor();
+   let file;
+   if (process.env.IMICALL_NATIVE_DOWNLOAD === '1') {
+     const [download]=await Promise.all([page.waitForEvent('download',{timeout:12000}),link.click()]);
+     file=await download.path();
+     assert.ok(file,await download.failure());
+   } else {
+     const backup=await link.evaluate(async anchor=>{
+       const blob=window.backupBlobs.get(anchor.href);
+       return blob.text();
+     });
+     assert.equal(JSON.parse(backup).format,'imicall-backup');
+     file={name:'imicall-connections.imicall',mimeType:'application/json',buffer:Buffer.from(backup)};
+   }
    await click('Close settings');
-   const offlinePage=await context.newPage();
-   await offlinePage.goto(origin);
-   await offlinePage.locator('.contact-select').first().waitFor();
-   await context.setOffline(true);
-   await offlinePage.reload({waitUntil:'domcontentloaded'});
-   await offlinePage.locator('.contact-select').first().waitFor();
-   assert.ok(await offlinePage.evaluate(()=>Boolean(navigator.serviceWorker.controller)));
-   await context.setOffline(false);
-   await offlinePage.close();
    step='clear and restore';
    await click('Data and backup');
    await click('Clear all ImiCall data');
@@ -61,7 +72,7 @@ await Promise.all(cases.filter(([name])=>!process.env.IMICALL_MATRIX_FILTER||nam
    await page.getByText('Your Phone Book is empty.',{exact:true}).waitFor({state:'attached'});
    await page.locator('.device-settings').waitFor({state:'hidden'});
    assert.equal(await page.evaluate(async()=> (await caches.keys()).filter(k=>k.startsWith('imicall-')).length),0);
-   await click('Data and backup');
+   await click('Import a backup');
    await click('Restore backup');
    await page.locator('input[type=file]').setInputFiles(file);
    await page.getByLabel('Backup password',{exact:true}).fill('matrix-backup-test');
@@ -70,7 +81,21 @@ await Promise.all(cases.filter(([name])=>!process.env.IMICALL_MATRIX_FILTER||nam
    await click('Merge connections');
    await page.waitForFunction(id=>JSON.parse(localStorage.getItem('imicall_saved_lines_list_v2')||'[]').some(c=>c.id===id),original.id);
    assert.equal(await page.evaluate(id=>JSON.parse(localStorage.getItem('imicall_saved_lines_list_v2')).find(c=>c.id===id).passcode,original.id),original.passcode);
-   console.log(name,'PASS render, export, offline reload, clear, restore');
+   step='offline reload';
+   const offlineContext=await browser.newContext(profile);
+   const offlinePage=await offlineContext.newPage();
+   await offlinePage.goto(origin);
+   await offlinePage.locator('.contact-select').first().waitFor();
+   await offlinePage.evaluate(()=>navigator.serviceWorker.ready.then(()=>new Promise(resolve=>{
+     if(navigator.serviceWorker.controller) resolve();
+     else navigator.serviceWorker.addEventListener('controllerchange',resolve,{once:true});
+   })));
+   await offlineContext.setOffline(true);
+   await offlinePage.reload({waitUntil:'domcontentloaded'});
+   await offlinePage.locator('.contact-select').first().waitFor();
+   assert.ok(await offlinePage.evaluate(()=>Boolean(navigator.serviceWorker.controller)));
+   await offlineContext.close();
+   console.log(name,'PASS render, export, offline reload, clear, restore',process.env.IMICALL_NATIVE_DOWNLOAD === '1' ? '(native download)' : '(encrypted Blob)');
  }catch(e){console.log(name,'FAIL',step,e.message.split('\n').slice(0,12).join(' '));process.exitCode=1; if(errors.length) console.log(errors);}
  finally{await browser?.close();}
 }));

@@ -33,8 +33,9 @@ try{
      blobs.delete(this.href);
    };
  });
- await p.click('[aria-label="Data and backup"]');await p.waitForSelector('[aria-label="Backup password"]');await p.type('[aria-label="Backup password"]','test-only-backup-password');await p.type('[aria-label="Confirm backup password"]','test-only-backup-password');await clickText(p,'Export connections');
- await (await p.waitForSelector('a[download="imicall-connections.imicall"]')).click();
+ await p.click('[aria-label="Data and backup"]');await p.waitForSelector('[aria-label="Backup password"]');await p.locator('[aria-label="Backup password"]').fill('test-only-backup-password');await p.locator('[aria-label="Confirm backup password"]').fill('test-only-backup-password');await clickText(p,'Export connections');
+ const link=await p.waitForSelector('a[download="imicall-connections.imicall"]');
+ await link.evaluate(anchor=>anchor.click());
  await p.waitForFunction(()=>typeof window.__imicallBackup==='string');
  const backupFile=path.join(artifactDir,'imicall-connections.imicall');
  const backup=await p.evaluate(()=>window.__imicallBackup);
@@ -50,7 +51,7 @@ try{
  assert.equal(await p.evaluate(()=>Object.keys(localStorage).filter(k=>k.startsWith('imicall_')).length),0);
  assert.equal(await p.evaluate(async()=>(await caches.keys()).filter(k=>k.startsWith('imicall-')).length),0);
  console.log('Clear data removes local connection secrets, presets and offline cache.');
- await p.waitForSelector('.device-settings',{hidden:true});await p.click('[aria-label="Data and backup"]');await clickText(p,'Restore backup');await p.waitForSelector('[aria-label="Backup password"]');await p.type('[aria-label="Backup password"]','test-only-backup-password');
+ await p.waitForSelector('.device-settings',{hidden:true});await p.click('[aria-label="Data and backup"]');await clickText(p,'Restore backup');await p.waitForSelector('[aria-label="Backup password"]');await p.locator('[aria-label="Backup password"]').fill('test-only-backup-password');
  const upload=await p.$('input[type="file"]');await upload.uploadFile(backupFile);await clickText(p,'Review backup');await p.waitForSelector('.backup-preview');await clickText(p,'Merge connections');await p.click('[aria-label="Close settings"]');await p.waitForSelector('.contact-select');
  assert.equal(await p.evaluate(id=>JSON.parse(localStorage.getItem('imicall_saved_lines_list_v2')).find(line=>line.id===id)?.passcode,original.id),original.passcode);
  console.log('Encrypted Blob creation and upload restore passed. Native download remains a device check.');assert.deepEqual(errors,[]);
