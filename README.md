@@ -20,7 +20,7 @@ Sometimes you want to hear someone without exchanging personal phone numbers or 
 - Optional local voice effects, explicit preset import/export and mobile layouts.
 - A cached interface, no external fonts and no analytics.
 
-**Release status.** source available; source-code license pending. A source-code license must be chosen before the open-source launch. No independent security audit or guarantee of anonymity is claimed. Default voice calls need a working TURN deployment; local Direct-mode tests do not prove production relay reliability.
+**Release status.** first-party source code and documentation are licensed under [AGPL-3.0-only](LICENSE). See the [license scope](LICENSE-SCOPE.md) for exclusions. No independent security audit or guarantee of anonymity is claimed. Default voice calls need a working TURN deployment; local Direct-mode tests do not prove production relay reliability.
 
 The [ImiCall website](https://imicall.com/) explains the product. The [calling app](https://app.imicall.com/) and the Node signaling server are the subject of this repository.
 
