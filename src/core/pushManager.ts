@@ -41,6 +41,13 @@ export class PushNotificationManager {
     const hasDevice = Boolean(localStore.getItem(DEVICE_KEY));
     if (hasDevice) await Promise.all(lines.map(line => this.unsubscribeFromLine(line.id, line.passcode)));
 
+    // Desktop WebKit can block in its push backend even when permission has
+    // never been granted. There is no usable browser subscription in that case.
+    if (!('Notification' in window) || Notification.permission !== 'granted') {
+      this.registration = null;
+      return;
+    }
+
     // Some browser push implementations can stall while the service worker
     // is shutting down. Local deletion must still be able to finish.
     let timer: ReturnType<typeof setTimeout> | undefined;
