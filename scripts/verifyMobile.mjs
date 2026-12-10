@@ -3,7 +3,8 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs/promises';
 import path from 'node:path';
 const base=process.env.IMICALL_TEST_URL||'http://localhost:8080';
-const artifactDir=process.env.IMICALL_ARTIFACTS||path.resolve('work/verification');await fs.mkdir(artifactDir,{recursive:true});
+const artifactRoot=path.resolve(process.env.IMICALL_ARTIFACTS||'work/verification');await fs.mkdir(artifactRoot,{recursive:true});
+const artifactDir=await fs.mkdtemp(path.join(artifactRoot,'mobile-'));
 const b=await puppeteer.launch({executablePath:'/usr/bin/google-chrome',args:['--no-sandbox','--use-fake-device-for-media-stream','--use-fake-ui-for-media-stream']});
 const clickText=async(p,text)=>p.evaluate(text=>{const e=Array.from(document.querySelectorAll('button')).find(b=>b.textContent.trim()===text);if(!e)throw Error('Button missing: '+text);e.click();},text);
 try{
@@ -15,7 +16,11 @@ try{
  for(const [width,height] of [[320,568],[390,844],[768,1024],[820,1180],[1024,768]]){await p.setViewport({width,height});assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false,`overflow ${width}`);}
  await p.setViewport({width:390,height:844});
  const cdp=await p.createCDPSession();await cdp.send('Browser.setDownloadBehavior',{behavior:'allow',downloadPath:artifactDir,browserContextId:context.id});
+ await p.evaluate(async()=>{await navigator.serviceWorker.ready;if(!navigator.serviceWorker.controller)await new Promise(resolve=>navigator.serviceWorker.addEventListener('controllerchange',resolve,{once:true}));});
+ const original=await p.evaluate(()=>JSON.parse(localStorage.getItem('imicall_saved_lines_list_v2'))[0]);
  await p.click('[aria-label="Data and backup"]');await p.waitForSelector('[aria-label="Backup password"]');await p.type('[aria-label="Backup password"]','test-only-backup-password');await p.type('[aria-label="Confirm backup password"]','test-only-backup-password');await clickText(p,'Export connections');
+ const download=await p.waitForSelector('a[download="imicall-connections.imicall"]');
+ await download.click();
  const backupFile=path.join(artifactDir,'imicall-connections.imicall');
  for(let n=0;n<40;n++){try{await fs.access(backupFile);break;}catch{await new Promise(r=>setTimeout(r,100));}}
  assert.ok((await fs.readFile(backupFile,'utf8')).includes('imicall-backup'));
@@ -29,7 +34,8 @@ try{
  assert.equal(await p.evaluate(()=>Object.keys(localStorage).filter(k=>k.startsWith('imicall_')).length),0);
  assert.equal(await p.evaluate(async()=>(await caches.keys()).filter(k=>k.startsWith('imicall-')).length),0);
  console.log('Clear data removes local connection secrets, presets and offline cache.');
- await clickText(p,'Import a backup');await p.waitForSelector('[aria-label="Backup password"]');await clickText(p,'Restore backup');await p.waitForSelector('[aria-label="Backup password"]');await p.type('[aria-label="Backup password"]','test-only-backup-password');
+ await p.waitForSelector('.device-settings',{hidden:true});await p.click('[aria-label="Data and backup"]');await clickText(p,'Restore backup');await p.waitForSelector('[aria-label="Backup password"]');await p.type('[aria-label="Backup password"]','test-only-backup-password');
  const upload=await p.$('input[type="file"]');await upload.uploadFile(backupFile);await clickText(p,'Review backup');await p.waitForSelector('.backup-preview');await clickText(p,'Merge connections');await p.click('[aria-label="Close settings"]');await p.waitForSelector('.contact-select');
+ assert.equal(await p.evaluate(id=>JSON.parse(localStorage.getItem('imicall_saved_lines_list_v2')).find(line=>line.id===id)?.passcode,original.id),original.passcode);
  console.log('Password-protected browser export/import round trip passed.');assert.deepEqual(errors,[]);
 }finally{await b.close();}
